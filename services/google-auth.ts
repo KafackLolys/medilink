@@ -11,6 +11,36 @@ const OAUTH_KEY = "medilink:supabase-google-oauth";
 const ROLE_SESSION_KEY = "medilink:supabase-google-session";
 let client: ReturnType<typeof createClient> | null = null;
 
+export function formatPasswordRecoveryError(error: unknown): string {
+  const record = typeof error === "object" && error !== null
+    ? error as { code?: unknown; message?: unknown; status?: unknown; statusCode?: unknown }
+    : undefined;
+  const code = typeof record?.code === "string" ? record.code.toLowerCase() : "";
+  const message = typeof record?.message === "string" ? record.message.toLowerCase() : String(error).toLowerCase();
+  const status = String(record?.statusCode ?? record?.status ?? "");
+
+  if (code === "over_email_send_rate_limit" ||
+      message.includes("email rate limit exceeded") ||
+      (status === "429" && (message.includes("email") || message.includes("rate limit")))) {
+    return "Trop de demandes ont été envoyées récemment. Attendez quelques minutes avant de réessayer.";
+  }
+  if (code === "weak_password" || message.includes("password should be")) {
+    return "Ce mot de passe est trop facile à deviner. Choisissez-en un plus long et plus difficile à deviner.";
+  }
+  if (["otp_expired", "flow_state_expired", "invalid_token"].includes(code) ||
+      message.includes("expired") || message.includes("invalid")) {
+    return "Ce lien de réinitialisation n’est plus valide ou a expiré. Demandez un nouvel e-mail.";
+  }
+  if (status === "429") {
+    return "Trop de tentatives ont été effectuées. Patientez un moment avant de réessayer.";
+  }
+  if (["500", "502", "503"].includes(status) ||
+      message.includes("failed to fetch") || message.includes("network")) {
+    return "Le service de récupération est momentanément indisponible. Vérifiez votre connexion puis réessayez.";
+  }
+  return "Une erreur est survenue. Réessayez dans quelques instants.";
+}
+
 export function getSupabaseClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -23,12 +53,12 @@ export async function requestPasswordReset(email: string): Promise<void> {
   const { error } = await getSupabaseClient().auth.resetPasswordForEmail(email.trim(), {
     redirectTo: `${window.location.origin}/reset-password`,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw error;
 }
 
 export async function updateRecoveryPassword(password: string): Promise<void> {
   const { error } = await getSupabaseClient().auth.updateUser({ password });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(formatPasswordRecoveryError(error));
 }
 
 function redirectFor(role: string) {

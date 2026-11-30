@@ -3,7 +3,7 @@
 import { AuthShell } from "@/components/custum/auth-shell";
 import { Button } from "@/components/custum/button";
 import { TextField } from "@/components/custum/field";
-import { requestPasswordReset } from "@/services/google-auth";
+import { formatPasswordRecoveryError, requestPasswordReset } from "@/services/google-auth";
 import { ArrowLeft, Mail } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
@@ -26,7 +26,7 @@ export default function ForgotPasswordPage() {
       await requestPasswordReset(email);
       setSent(true);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Envoi impossible. Réessayez.");
+      setError(formatPasswordRecoveryError(cause));
     } finally {
       setBusy(false);
     }

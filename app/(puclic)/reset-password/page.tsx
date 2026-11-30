@@ -3,7 +3,7 @@
 import { AuthShell } from "@/components/custum/auth-shell";
 import { Button } from "@/components/custum/button";
 import { PasswordField } from "@/components/custum/field";
-import { getSupabaseClient, updateRecoveryPassword } from "@/services/google-auth";
+import { formatPasswordRecoveryError, getSupabaseClient, updateRecoveryPassword } from "@/services/google-auth";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
@@ -20,11 +20,16 @@ export default function ResetPasswordPage() {
     const client = getSupabaseClient();
     const url = new URL(window.location.href);
     const hasRecoveryCallback = url.searchParams.has("code") || url.hash.includes("type=recovery") || url.hash.includes("access_token=");
+    const callbackError = url.searchParams.get("error_code") ?? url.searchParams.get("error");
+    const callbackMessage = url.searchParams.get("error_description");
     const { data: { subscription } } = client.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") setReady(true);
     });
     void client.auth.getSession().then(({ data, error: sessionError }) => {
       if (sessionError) setError(sessionError.message);
+      if (callbackError || callbackMessage) {
+        setError(formatPasswordRecoveryError({ code: callbackError, message: callbackMessage }));
+      }
       if (hasRecoveryCallback && data.session) setReady(true);
       if (url.searchParams.has("code") && data.session) window.history.replaceState({}, "", url.pathname);
     }).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "Lien de récupération invalide."));
@@ -41,7 +46,7 @@ export default function ResetPasswordPage() {
       await updateRecoveryPassword(password);
       setDone(true);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "La mise à jour du mot de passe a échoué.");
+      setError(formatPasswordRecoveryError(cause));
     } finally {
       setBusy(false);
     }
