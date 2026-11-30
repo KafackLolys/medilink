@@ -1,26 +1,26 @@
 const API_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3000";
 
 export const authRoutes = {
-  GoogleStatus: { url: `${API_URL}/auth/google/status`, method: "POST" },
-  GoogleComplete: { url: `${API_URL}/auth/google/complete`, method: "POST" },
+  GoogleStatus: { url: `${API_URL}/auth/v2/google/status`, method: "POST" },
+  GoogleComplete: { url: `${API_URL}/auth/v2/google/complete`, method: "POST" },
   Login: {
-    url: `${API_URL}/auth/login`,
+    url: `${API_URL}/auth/v2/login`,
     method: "POST",
   },
   Register: {
-    url: `${API_URL}/auth/register`,
+    url: `${API_URL}/auth/v2/register`,
     method: "POST",
   },
   Profile: {
-    url: `${API_URL}/auth/profile`,
+    url: `${API_URL}/auth/v2/profile`,
     method: "GET",
   },
   UpdateAdminProfile: {
-    url: `${API_URL}/auth/admin/profile`,
+    url: `${API_URL}/auth/v2/admin/profile`,
     method: "PATCH",
   },
   Logout: {
-    url: `${API_URL}/auth/logout`,
+    url: `${API_URL}/auth/v2/logout`,
     method: 'POST',
   },
   Refresh: {
@@ -28,7 +28,7 @@ export const authRoutes = {
     method: "POST",
   },
   ResetUserIdentifiers: {
-    url: `${API_URL}/auth/reset-password`,
+    url: `${API_URL}/auth/v2/reset-password`,
     method: "POST",
   },
 };
