@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Stethoscope, UserRound, X } from "lucide-react";
 import type { RegisterableRole } from "@/services/auth-service";
-import { cancelGoogleRegistration, finishGoogleRegistration, startGoogleAuth } from "@/services/google-auth";
+import { cancelGoogleRegistration, consumeGoogleCallback, finishGoogleRegistration, startGoogleAuth } from "@/services/google-auth";
 
 export function GoogleAuthButton({ label }: { label: string }) {
   const router = useRouter();
@@ -12,6 +12,18 @@ export function GoogleAuthButton({ label }: { label: string }) {
   const [chooseRole, setChooseRole] = useState(false);
   const [role, setRole] = useState<RegisterableRole | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void consumeGoogleCallback().then((outcome) => {
+      if (!active || !outcome) return;
+      if (outcome.needsRole) setChooseRole(true);
+      if (outcome.redirect) router.replace(outcome.redirect);
+    }).catch((cause: unknown) => {
+      if (active) setError(cause instanceof Error ? cause.message : "Connexion Google impossible.");
+    });
+    return () => { active = false; };
+  }, [router]);
 
   async function begin() {
     setPending(true);

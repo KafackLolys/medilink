@@ -1,79 +1,99 @@
 "use client";
 
-import { getApp, getApps, initializeApp } from "firebase/app";
-import {
-  GoogleAuthProvider,
-  getAuth,
-  signInWithPopup,
-  signOut,
-  type User,
-} from "firebase/auth";
+import { createClient, type Session } from "@supabase/supabase-js";
 import type { LoginResponse, RegisterableRole, AuthenticatedUser } from "@/services/auth-service";
 import { publicApiRequest } from "@/services/http";
 import { authStore } from "@/store/auth-store";
 import { setBrowserRoleCookie } from "@/lib/client-auth-session";
 
 const API = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
-const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-};
+const OAUTH_KEY = "medilink:supabase-google-oauth";
+const ROLE_SESSION_KEY = "medilink:supabase-google-session";
+let client: ReturnType<typeof createClient> | null = null;
 
-type Status = { registered: false } | { registered: true; user: AuthenticatedUser };
-
-function authClient() {
-  if (!firebaseConfig.apiKey || !firebaseConfig.authDomain || !firebaseConfig.projectId || !firebaseConfig.appId) {
-    throw new Error("Google n'est pas configuré. Renseignez les variables publiques Firebase sur Vercel.");
-  }
-  return getAuth(getApps().length ? getApp() : initializeApp(firebaseConfig));
+function supabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) throw new Error("Configurez NEXT_PUBLIC_SUPABASE_URL et NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.");
+  return client ??= createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
 }
 
-async function googleToken(user: User) {
-  const result = await user.getIdTokenResult(true);
-  return result.token;
+function redirectFor(role: string) {
+  return role === "admin" ? "/admin" : role === "doctor" ? "/medecin" : "/patient";
 }
 
-async function saveSession(user: User, profile: AuthenticatedUser) {
-  const result = await user.getIdTokenResult(true);
-  const expiresIn = Math.max(1, Math.floor((new Date(result.expirationTime).getTime() - Date.now()) / 1000));
+function saveSession(session: Session, profile: AuthenticatedUser) {
   const response: LoginResponse = {
     user: profile,
-    idToken: result.token,
-    refreshToken: user.refreshToken,
-    expiresIn,
+    idToken: session.access_token,
+    refreshToken: session.refresh_token,
+    expiresIn: Math.max(1, session.expires_in ?? 3600),
     tokenType: "Bearer",
   };
-  // Existing MediLink refresh mechanism and role middleware remain unchanged.
   authStore.getState().setSession(response, true);
   setBrowserRoleCookie(profile.role, true);
-  return profile.role === "admin" ? "/admin" : profile.role === "doctor" ? "/medecin" : "/patient";
+  return redirectFor(profile.role);
+}
+
+async function resolveGoogleSession(session: Session) {
+  const status = await publicApiRequest<{registered:false}|{registered:true;user:AuthenticatedUser}>(`${API}/auth/v2/google/status`, {
+    method: "POST", body: JSON.stringify({ idToken: session.access_token }),
+  });
+  if (!status.registered) {
+    sessionStorage.setItem(ROLE_SESSION_KEY, JSON.stringify({ accessToken: session.access_token, refreshToken: session.refresh_token, expiresIn: session.expires_in }));
+    return { needsRole: true as const };
+  }
+  return { redirect: saveSession(session, status.user) };
 }
 
 export async function startGoogleAuth(): Promise<{ redirect?: string; needsRole?: true }> {
-  const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: "select_account" });
-  const credential = await signInWithPopup(authClient(), provider);
-  const status = await publicApiRequest<Status>(`${API}/auth/google/status`, {
-    method: "POST", body: JSON.stringify({ idToken: await googleToken(credential.user) }),
+  if (typeof window === "undefined") throw new Error("La connexion Google est indisponible.");
+  sessionStorage.setItem(OAUTH_KEY, "1");
+  const { error } = await supabase().auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${window.location.origin}${window.location.pathname}?google_auth=1`, scopes: "email profile" },
   });
-  if (!status.registered) return { needsRole: true };
-  return { redirect: await saveSession(credential.user, status.user) };
+  if (error) {
+    sessionStorage.removeItem(OAUTH_KEY);
+    throw new Error(error.message);
+  }
+  return {};
+}
+
+export async function consumeGoogleCallback(): Promise<{ redirect?: string; needsRole?: true } | null> {
+  if (typeof window === "undefined" || !sessionStorage.getItem(OAUTH_KEY)) return null;
+  const url = new URL(window.location.href);
+  const authError = url.searchParams.get("error_description") ?? url.searchParams.get("error");
+  if (authError) {
+    sessionStorage.removeItem(OAUTH_KEY);
+    window.history.replaceState({}, "", `${url.pathname}${url.hash}`);
+    throw new Error(decodeURIComponent(authError.replaceAll("+", " ")));
+  }
+  if (!url.searchParams.has("google_auth") && !url.hash.includes("access_token=")) return null;
+  const { data, error } = await supabase().auth.getSession();
+  if (error) throw new Error(error.message);
+  if (!data.session) return null;
+  sessionStorage.removeItem(OAUTH_KEY);
+  window.history.replaceState({}, "", url.pathname);
+  return resolveGoogleSession(data.session);
 }
 
 export async function finishGoogleRegistration(role: RegisterableRole): Promise<string> {
   if (role !== "patient" && role !== "doctor") throw new Error("Profil invalide.");
-  const user = authClient().currentUser;
-  if (!user) throw new Error("Session Google expirée. Recommencez la connexion.");
-  const response = await publicApiRequest<{ user: AuthenticatedUser }>(`${API}/auth/google/complete`, {
-    method: "POST", body: JSON.stringify({ idToken: await googleToken(user), role }),
+  const session = await supabase().auth.getSession().then(({ data, error }) => {
+    if (error) throw new Error(error.message);
+    return data.session;
   });
-  return saveSession(user, response.user);
+  if (!session) throw new Error("Session Google expirée. Recommencez la connexion.");
+  const response = await publicApiRequest<{ user: AuthenticatedUser }>(`${API}/auth/v2/google/complete`, {
+    method: "POST", body: JSON.stringify({ idToken: session.access_token, role }),
+  });
+  sessionStorage.removeItem(ROLE_SESSION_KEY);
+  return saveSession(session, response.user);
 }
 
 export async function cancelGoogleRegistration(): Promise<void> {
-  const auth = authClient();
-  if (auth.currentUser) await signOut(auth);
+  sessionStorage.removeItem(ROLE_SESSION_KEY);
+  sessionStorage.removeItem(OAUTH_KEY);
+  await supabase().auth.signOut();
 }

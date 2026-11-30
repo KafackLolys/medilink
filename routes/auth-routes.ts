@@ -24,7 +24,7 @@ export const authRoutes = {
     method: 'POST',
   },
   Refresh: {
-    url: `${API_URL}/auth/refresh`,
+    url: `${API_URL}/auth/v2/refresh`,
     method: "POST",
   },
   ResetUserIdentifiers: {
