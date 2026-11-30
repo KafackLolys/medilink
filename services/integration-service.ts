@@ -8,15 +8,15 @@ export type PatientProfileUpdate = {
 export type ContactMessage = { name: string; email: string; subject: string; message: string };
 export const integrationService = {
   getDoctorZone(): Promise<DoctorZoneSettings> {
-    return apiRequest<DoctorZoneSettings>(`${API}/integration/doctor/zone`);
+    return apiRequest<DoctorZoneSettings>(`${API}/integration/v2/doctor/zone`);
   },
   saveDoctorZone(settings: DoctorZoneSettings): Promise<DoctorZoneSettings> {
-    return apiRequest<DoctorZoneSettings>(`${API}/integration/doctor/zone`, {method:"PUT",body:JSON.stringify(settings)});
+    return apiRequest<DoctorZoneSettings>(`${API}/integration/v2/doctor/zone`, {method:"PUT",body:JSON.stringify(settings)});
   },
   savePatientProfile(data: PatientProfileUpdate): Promise<{ saved: boolean }> {
-    return apiRequest<{saved:boolean}>(`${API}/integration/patient/profile`, {method:"PATCH",body:JSON.stringify(data)});
+    return apiRequest<{saved:boolean}>(`${API}/integration/v2/patient/profile`, {method:"PATCH",body:JSON.stringify(data)});
   },
   sendContact(data: ContactMessage): Promise<{ id:string }> {
-    return apiRequest<{id:string}>(`${API}/integration/contact`, {method:"POST",body:JSON.stringify(data)});
+    return apiRequest<{id:string}>(`${API}/integration/v2/contact`, {method:"POST",body:JSON.stringify(data)});
   },
 };

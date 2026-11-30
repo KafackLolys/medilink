@@ -12,7 +12,7 @@ export interface PatientHealthCondition {
 export const patientHealthService = {
   list(): Promise<PatientHealthCondition[]> {
     return apiRequest<PatientHealthCondition[]>(
-      `${process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ?? ""}/patients/me/conditions`,
+      `${process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ?? ""}/patients/v2/me/conditions`,
     );
   },
 };

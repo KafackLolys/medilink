@@ -8,6 +8,7 @@ import {
 } from "@/services/auth-service";
 import { authStore } from "@/store/auth-store";
 import { clearBrowserSession, setBrowserRoleCookie } from "@/lib/client-auth-session";
+import { signOutGoogleSession } from "@/services/google-auth";
 
 export function useAuth() {
   const [loading, setLoading] = useState(false);
@@ -34,6 +35,11 @@ export function useAuth() {
       await authService.logout();
     } catch {
       // Ignorer les erreurs de déconnexion API
+    }
+    try {
+      await signOutGoogleSession();
+    } catch {
+      // La session MediLink est tout de même effacée ci-dessous.
     }
     clearBrowserSession();
     if (typeof window !== "undefined") {

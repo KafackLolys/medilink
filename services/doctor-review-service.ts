@@ -18,7 +18,7 @@ export interface DoctorReviewSummary {
 export const doctorReviewService = {
   listMine(): Promise<DoctorReviewSummary> {
     return apiRequest<DoctorReviewSummary>(
-      `${process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ?? ""}/doctors/me/reviews`,
+      `${process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ?? ""}/doctors/v2/me/reviews`,
     );
   },
 };

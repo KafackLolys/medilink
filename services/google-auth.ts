@@ -95,5 +95,24 @@ export async function finishGoogleRegistration(role: RegisterableRole): Promise<
 export async function cancelGoogleRegistration(): Promise<void> {
   sessionStorage.removeItem(ROLE_SESSION_KEY);
   sessionStorage.removeItem(OAUTH_KEY);
-  await supabase().auth.signOut();
+  await supabase().auth.signOut({ scope: "local" });
+}
+
+/** Clears the separately persisted Supabase OAuth session on app logout. */
+export async function signOutGoogleSession(): Promise<void> {
+  if (typeof window === "undefined") return;
+
+  try {
+    sessionStorage.removeItem(ROLE_SESSION_KEY);
+    sessionStorage.removeItem(OAUTH_KEY);
+  } catch {
+    // OAuth bookkeeping is best effort when browser storage is unavailable.
+  }
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return;
+
+  const { error } = await supabase().auth.signOut({ scope: "local" });
+  if (error) throw error;
 }

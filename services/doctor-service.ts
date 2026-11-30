@@ -74,7 +74,7 @@ export const doctorService = {
     consultationFee: number;
     professionalAddress: string | null;
   }): Promise<DoctorOwnProfile> {
-    return apiRequest<DoctorOwnProfile>(`${process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3000"}/doctors/me`, {
+    return apiRequest<DoctorOwnProfile>(`${process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3000"}/doctors/v2/me`, {
       method: "PATCH",
       body: JSON.stringify(data),
     });

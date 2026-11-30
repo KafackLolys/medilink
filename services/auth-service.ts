@@ -85,7 +85,7 @@ export const authService = {
     });
   },
   /**
-   * POST /auth/register
+   * POST /auth/v2/register
    * Request: { firstName, lastName, email, phone, password, role,
    *            specialty?, registrationNumber? }
    * Response: { user: { id, role, email, phone, status }, message? }
@@ -98,7 +98,7 @@ export const authService = {
   },
 
   /**
-   * POST /auth/login
+   * POST /auth/v2/login
    * Request: { email, password }
    * Response: { user, idToken, refreshToken, expiresIn, tokenType }
    */
@@ -116,7 +116,7 @@ export const authService = {
   },
 
   /**
-   * GET /auth/profile
+   * GET /auth/v2/profile
    * Response: { user: { id, role, email, phone, status },
    * patient: { id, fullName, dateOfBirth, gender, bloodType, verified,
    *            address: { city, district } | null } }

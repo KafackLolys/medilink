@@ -25,7 +25,7 @@ export default function RecommendedDoctors() {
   const [state, setState] = useState<State>({ status: "loading" });
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`${API_BASE}/public/doctors/recommended`, {
+    fetch(`${API_BASE}/public/doctors/v2/recommended`, {
       method: "GET",
       signal: controller.signal,
       headers: { Accept: "application/json" },
