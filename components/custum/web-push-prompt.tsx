@@ -91,7 +91,7 @@ export function WebPushPrompt() {
               ? "Les notifications nécessitent un navigateur compatible, une connexion valide."
               : "Echec de l'activation."}
         </p>
-        {message && <p role="alert" className="mt-3 text-sm text-red-600">{message}</p>}
+        {/* {message && <p role="alert" className="mt-3 text-sm text-red-600">{message}</p>} */}
         {(state === "prompt" || state === "error" || state === "loading") && (
           <button
             type="button"
