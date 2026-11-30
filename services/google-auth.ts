@@ -11,11 +11,24 @@ const OAUTH_KEY = "medilink:supabase-google-oauth";
 const ROLE_SESSION_KEY = "medilink:supabase-google-session";
 let client: ReturnType<typeof createClient> | null = null;
 
-function supabase() {
+export function getSupabaseClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) throw new Error("Configurez NEXT_PUBLIC_SUPABASE_URL et NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.");
   return client ??= createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  if (typeof window === "undefined") throw new Error("Cette action est disponible dans le navigateur.");
+  const { error } = await getSupabaseClient().auth.resetPasswordForEmail(email.trim(), {
+    redirectTo: `${window.location.origin}/reset-password`,
+  });
+  if (error) throw new Error(error.message);
+}
+
+export async function updateRecoveryPassword(password: string): Promise<void> {
+  const { error } = await getSupabaseClient().auth.updateUser({ password });
+  if (error) throw new Error(error.message);
 }
 
 function redirectFor(role: string) {
@@ -49,7 +62,7 @@ async function resolveGoogleSession(session: Session) {
 export async function startGoogleAuth(): Promise<{ redirect?: string; needsRole?: true }> {
   if (typeof window === "undefined") throw new Error("La connexion Google est indisponible.");
   sessionStorage.setItem(OAUTH_KEY, "1");
-  const { error } = await supabase().auth.signInWithOAuth({
+  const { error } = await getSupabaseClient().auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo: `${window.location.origin}${window.location.pathname}?google_auth=1`, scopes: "email profile" },
   });
@@ -70,7 +83,7 @@ export async function consumeGoogleCallback(): Promise<{ redirect?: string; need
     throw new Error(decodeURIComponent(authError.replaceAll("+", " ")));
   }
   if (!url.searchParams.has("google_auth") && !url.hash.includes("access_token=")) return null;
-  const { data, error } = await supabase().auth.getSession();
+  const { data, error } = await getSupabaseClient().auth.getSession();
   if (error) throw new Error(error.message);
   if (!data.session) return null;
   sessionStorage.removeItem(OAUTH_KEY);
@@ -80,7 +93,7 @@ export async function consumeGoogleCallback(): Promise<{ redirect?: string; need
 
 export async function finishGoogleRegistration(role: RegisterableRole): Promise<string> {
   if (role !== "patient" && role !== "doctor") throw new Error("Profil invalide.");
-  const session = await supabase().auth.getSession().then(({ data, error }) => {
+  const session = await getSupabaseClient().auth.getSession().then(({ data, error }) => {
     if (error) throw new Error(error.message);
     return data.session;
   });
@@ -95,7 +108,7 @@ export async function finishGoogleRegistration(role: RegisterableRole): Promise<
 export async function cancelGoogleRegistration(): Promise<void> {
   sessionStorage.removeItem(ROLE_SESSION_KEY);
   sessionStorage.removeItem(OAUTH_KEY);
-  await supabase().auth.signOut({ scope: "local" });
+  await getSupabaseClient().auth.signOut({ scope: "local" });
 }
 
 /** Clears the separately persisted Supabase OAuth session on app logout. */
@@ -113,6 +126,6 @@ export async function signOutGoogleSession(): Promise<void> {
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return;
 
-  const { error } = await supabase().auth.signOut({ scope: "local" });
+  const { error } = await getSupabaseClient().auth.signOut({ scope: "local" });
   if (error) throw error;
 }
