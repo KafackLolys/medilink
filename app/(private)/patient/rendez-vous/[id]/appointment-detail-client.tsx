@@ -33,6 +33,8 @@ export default function AppointmentDetailClient({ id }: { id: string }) {
   }
 
   const scheduledAt = new Date(appointment.scheduledAt);
+  const canMessage = (appointment.status === "confirmed" || appointment.status === "completed") && Boolean(appointment.conversationId);
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <Link href="/patient/rendez-vous" className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">
@@ -87,7 +89,7 @@ export default function AppointmentDetailClient({ id }: { id: string }) {
       {appointment.status === "completed" && <PatientReviewForm appointmentId={appointment.id} />}
 
       <div className="flex flex-col gap-3 sm:flex-row">
-        <Link href="/patient/profil?activeContent=messages&tab=messages" className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 font-semibold text-white"><MessageCircle className="size-4" aria-hidden />Contacter le médecin</Link>
+        {canMessage && <Link href={`/patient/profil?activeContent=messages&tab=messages&conversation=${encodeURIComponent(appointment.conversationId!)}`} className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 font-semibold text-white"><MessageCircle className="size-4" aria-hidden />Envoyer un message</Link>}
         <Link href="/patient/rendez-vous" className="inline-flex h-12 items-center justify-center rounded-full bg-white px-6 font-semibold text-ink shadow-sm">Retour à mes rendez-vous</Link>
       </div>
     </div>
