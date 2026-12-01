@@ -1,4 +1,5 @@
 "use client";
+import { Suspense } from "react";
 import { ArrowLeft, BadgeCheck, Check, Lock, Mail, MailCheck, Phone, Stethoscope, User } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
@@ -134,7 +135,7 @@ export default function RegisterPage() {
 
           <div className="mt-6"><Button type="button" disabled={!role} onClick={() => setStep(2)}>Continuer</Button></div>
           <OrDivider>ou</OrDivider>
-          <GoogleButton label="S’inscrire avec Google" />
+          <Suspense fallback={null}><GoogleButton label="S’inscrire avec Google" /></Suspense>
         </>
       ) : (
         <>

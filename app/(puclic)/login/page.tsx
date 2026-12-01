@@ -1,4 +1,5 @@
 "use client";
+import { Suspense } from "react";
 import { AuthShell, GoogleButton, OrDivider } from "@/components/custum/auth-shell";
 import { Button } from "@/components/custum/button";
 import { PasswordField, TextField } from "@/components/custum/field";
@@ -50,7 +51,7 @@ export default function LoginPage() {
       <h1 className="text-3xl font-extrabold tracking-tight text-night">Bon retour parmi nous</h1>
       <p className="mt-2 text-base text-muted">Connectez-vous pour retrouver vos rendez-vous et vos demandes.</p>
 
-      <div className="mt-8"><GoogleButton label="Continuer avec Google" /></div>
+      <div className="mt-8"><Suspense fallback={null}><GoogleButton label="Continuer avec Google" /></Suspense></div>
       <OrDivider>ou avec votre e-mail</OrDivider>
 
       <form onSubmit={onSubmit} noValidate className="space-y-5">
