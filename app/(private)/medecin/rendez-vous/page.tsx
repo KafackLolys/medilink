@@ -1,7 +1,8 @@
 "use client";
 
 import { doctorCard, DoctorPageHeading } from "../../components/doctor-ui";
-import { CalendarDays, Check, Clock3, House, Video, X } from "lucide-react";
+import { CalendarDays, Check, Clock3, House, MessageCircle, Video, X } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useDoctorAppointments } from "@/hooks/use-doctor-appointments";
 
@@ -118,6 +119,7 @@ export default function DoctorAppointmentsPage() {
                 <div className="flex flex-wrap gap-2">
                   {pending && <><button type="button" disabled={updatingId !== null} onClick={() => handleSetStatus(appointment.id, "confirmed")} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-sm font-bold text-white"><Check className="size-4" aria-hidden />Confirmer</button><button type="button" disabled={updatingId !== null} onClick={() => handleSetStatus(appointment.id, "rejected")} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-slate-100 px-3 text-sm font-semibold text-ink"><X className="size-4" aria-hidden />Refuser</button></>}
                   {appointment.status === "confirmed" && <button type="button" disabled={updatingId !== null} onClick={() => handleSetStatus(appointment.id, "completed")} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-blue-50 px-3 text-sm font-bold text-primary"><Check className="size-4" aria-hidden />Terminer la consultation</button>}
+                  {appointment.status === "confirmed" && appointment.conversationId && <Link href={`/medecin/messages?conversation=${encodeURIComponent(appointment.conversationId)}`} className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-3 text-sm font-bold text-white"><MessageCircle className="size-4" aria-hidden />Envoyer un message</Link>}
                 </div>
               </div>
               {pending && <p className="mt-3 flex items-center gap-1.5 text-xs text-muted"><Clock3 className="size-3.5" aria-hidden />Les informations personnelles complètes seront disponibles après confirmation.</p>}
