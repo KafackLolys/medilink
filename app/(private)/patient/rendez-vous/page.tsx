@@ -5,7 +5,7 @@ import { Tabs } from "@/components/custum/tabs";
 import { usePatientAppointments } from "@/hooks/use-patient-appointments";
 import type { AppointmentStatus, PatientAppointment } from "@/services/appointment-service";
 import type { Status } from "@/components/custum/status-badge";
-import { CalendarDays, Clock, House, Star, Video } from "lucide-react";
+import { CalendarDays, Clock, House, MessageCircle, Star, Video } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -71,6 +71,7 @@ function AppointmentItem({ appointment }: { appointment: PatientAppointment }) {
       </div>
       <div className="mt-5 flex flex-wrap gap-3 border-t border-slate-100 pt-4">
         <Link href={`/patient/rendez-vous/${appointment.id}`} className="inline-flex h-11 items-center rounded-full bg-primary px-6 font-semibold text-white">Voir le détail</Link>
+        {(appointment.status === "confirmed" || appointment.status === "completed") && appointment.conversationId && <Link href={`/patient/profil?activeContent=messages&tab=messages&conversation=${encodeURIComponent(appointment.conversationId)}`} className="inline-flex h-11 items-center gap-2 rounded-full border border-primary px-5 font-semibold text-primary"><MessageCircle className="size-4" aria-hidden />Envoyer un message</Link>}
         {isCompleted && (
           <Link
             href={`/patient/rendez-vous/${appointment.id}#avis`}

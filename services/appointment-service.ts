@@ -12,6 +12,7 @@ export type AppointmentStatus =
 
 export interface PatientAppointment {
   id: string;
+  conversationId?: string | null;
   doctor: {
     id: string;
     name: string;
@@ -45,6 +46,7 @@ export type DoctorAppointmentStatus =
 
 export interface DoctorAppointment {
   id: string;
+  conversationId?: string | null;
   date: string; // YYYY-MM-DD
   time: string; // HH:mm
   patient: string;
