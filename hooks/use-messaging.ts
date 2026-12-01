@@ -303,6 +303,8 @@ export function useMessaging(enabled = true, trackSelectedConversation = true) {
       sendingRef.current = true;
       setSending(true);
       setError(null);
+      // Optimistic UI is immediate; the API confirms persistence and queues
+      // Novu/FCM independently so push delivery never delays this interaction.
       setMessages((current) => [...current, optimisticMessage]);
       try {
         const sentMessage = await messageService.sendMessage(
