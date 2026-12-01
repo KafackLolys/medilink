@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Check, Stethoscope, UserRound, X } from "lucide-react";
 import type { RegisterableRole } from "@/services/auth-service";
 import { cancelGoogleRegistration, consumeGoogleCallback, finishGoogleRegistration, startGoogleAuth } from "@/services/google-auth";
 
 export function GoogleAuthButton({ label }: { label: string }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [pending, setPending] = useState(false);
   const [chooseRole, setChooseRole] = useState(false);
   const [role, setRole] = useState<RegisterableRole | null>(null);
@@ -15,6 +16,13 @@ export function GoogleAuthButton({ label }: { label: string }) {
 
   useEffect(() => {
     let active = true;
+
+    // La page de callback redirige ici avec ?needsRole=1 quand aucun compte n'est encore lié
+    if (searchParams.get("needsRole") === "1") {
+      setChooseRole(true);
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+
     void consumeGoogleCallback().then((outcome) => {
       if (!active || !outcome) return;
       if (outcome.needsRole) setChooseRole(true);
@@ -23,7 +31,7 @@ export function GoogleAuthButton({ label }: { label: string }) {
       if (active) setError(cause instanceof Error ? cause.message : "Connexion Google impossible.");
     });
     return () => { active = false; };
-  }, [router]);
+  }, [router, searchParams]);
 
   async function begin() {
     setPending(true);

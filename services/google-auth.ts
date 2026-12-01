@@ -9,6 +9,8 @@ import { setBrowserRoleCookie } from "@/lib/client-auth-session";
 const API = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const OAUTH_KEY = "medilink:supabase-google-oauth";
 const ROLE_SESSION_KEY = "medilink:supabase-google-session";
+/** Chemin unique de callback OAuth. Doit être déclaré dans Google Cloud Console et Supabase Dashboard. */
+const GOOGLE_CALLBACK_PATH = "/auth/callback";
 let client: ReturnType<typeof createClient> | null = null;
 
 export function formatPasswordRecoveryError(error: unknown): string {
@@ -94,7 +96,10 @@ export async function startGoogleAuth(): Promise<{ redirect?: string; needsRole?
   sessionStorage.setItem(OAUTH_KEY, "1");
   const { error } = await getSupabaseClient().auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: `${window.location.origin}${window.location.pathname}?google_auth=1`, scopes: "email profile" },
+    options: {
+      redirectTo: `${window.location.origin}${GOOGLE_CALLBACK_PATH}?google_auth=1`,
+      scopes: "email profile",
+    },
   });
   if (error) {
     sessionStorage.removeItem(OAUTH_KEY);
