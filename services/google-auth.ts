@@ -163,4 +163,8 @@ export async function signOutGoogleSession(): Promise<void> {
 
   const { error } = await getSupabaseClient().auth.signOut({ scope: "local" });
   if (error) throw error;
+
+  // Réinitialise le client Supabase pour qu'aucun état résiduel de la session
+  // Google ne subsiste pour une prochaine connexion email/password.
+  client = null;
 }
